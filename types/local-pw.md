@@ -18,7 +18,7 @@ See [PBKW](../operations/PBKW.md) for the algorithm used.
 
 ## PASERK Versions
 
-### Versions 1 and 3
+### Versions 1, 3, and 5
 
 | Starting Byte | Length | Definition                  |
 |---------------|--------|-----------------------------|
@@ -33,7 +33,7 @@ Total decoded length: `132 bytes`
 The iteration count (`i`) MUST be encoded as a 32-bit unsigned
 integer in big-endian byte order.
 
-### Versions 2 and 4
+### Versions 2, 4, and 6
 
 | Starting Byte | Length | Definition                    |
 |---------------|--------|-------------------------------|

@@ -13,6 +13,8 @@ supported by PASERK. See the parent document for more information.
    and a symmetric key **MUST** be provided.
 3. If the operation is `secret-wrap`, an asymmetric key **MUST** be provided,
    and a symmetric key **MUST NOT** be provided.
+   * For versions 5 and 6, the plaintext key **MUST** be the raw 32-byte
+     [ML-DSA seed](../../types/secret.md#versions-5-and-6).
 
 ### Decryption (Key Unwrapping)
 
@@ -30,15 +32,15 @@ Before returning the decrypted plaintext key, the following checks **MUST** be p
 |-----------------------|-----------------------------------------------------|
 | Version 3             | 48 bytes                                            |
 | Version 4             | 64 bytes                                            |
-| Version 5             | 32 bytes (ML-DSA-44 seed, rather than the full key) |
-| Version 6             | 64 bytes                                            |
+| Version 5             | 32 bytes (ML-DSA-87 seed)                           |
+| Version 6             | 32 bytes (ML-DSA-44 seed)                           |
 
 ## PASERK Versions
 
 Key wrapping with AWS KMS only supports PASERK Version 3 and 4 and newer, rather than 
 either of the two legacy protocol versions. 
 
-### Versions 3 and 4
+### Versions 3, 4, 5, and 6
 
 Algorithms: Whatever KMS does under-the-hood. We treat it as a black box.
 
@@ -65,14 +67,14 @@ Given a plaintext key `ptk`, a KMS Key `kmskey`, and an optional KMS Encryption 
 
 Given a base64url-encoded encrypted key `b`, a KMS Key `kmskey`, and an optional KMS Encryption Context `ec`:
 
-1. [Enforce Algorithm Lucidity](#algorithm-lucidity)
-2. Decode `b` from Base64url.
-3. Call `Kms:Decrypt` with the following parameters, then set the result in `ptk`:
+1. Decode `b` from Base64url.
+2. Call `Kms:Decrypt` with the following parameters, then set the result in `ptk`:
     * `KeyId` must be set to the ARN or KeyID for `kmskey`
     * `CiphertextBlob` = `b`
     * `EncryptionContext` = `ec` with one additional field:
         * `PaserkHeader` MUST be set to `h`
-4. Return `ptk`
+3. [Enforce Algorithm Lucidity](#decryption-key-unwrapping).
+4. Return `ptk`.
 
 ## Encryption Context
 

@@ -56,7 +56,7 @@ Each [**type**](types) is a composition of one or more [**operations**](operatio
 
 As one of the design criteria, it **MUST** be safe for users to store the ID PASERK for
 a PASETO key (resulting in `lid`, `sid`, or `pid` types) in the footer
-(or, in v3/v4 of PASETO, as an implicit assertion). These types **SHOULD** be stored
+(or, in v3 through v6 of PASETO, as an implicit assertion). These types **SHOULD** be stored
 in the `kid` field in the footer, if the footer is JSON encoded.
 
 Any of these PASERK types **MAY** be stored in the PASETO footer (in the `wpk` claim),

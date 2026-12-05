@@ -26,6 +26,13 @@ as used in the NaCl and libsodium APIs, rather than just the clamped 32-byte see
 
 The `[data]` portion will be the P-384 secret key as raw bytes.
 
+### Versions 5 and 6
+
+`[data]` is the unpadded base64url encoding of the raw 32-byte seed used by
+`ML-DSA.KeyGen_internal` in [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final).
+Version 5 uses ML-DSA-87. Version 6 uses ML-DSA-44. Reject keys whose decoded
+length is not 32 bytes. Expand the seed into the signing key at runtime.
+
 ## Examples
 
 ```
