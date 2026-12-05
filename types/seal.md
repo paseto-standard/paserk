@@ -22,6 +22,17 @@ of the return values of the appropriate Encryption operation from the
 These values will be concatenated together in the order the PKE document specifies
 prior to base64url encoding.
 
+### Versions 5 and 6
+
+`[data]` is the unpadded base64url encoding of `t || xc || edk`. Reject invalid
+base64url and payloads whose decoded length differs from the version's total
+below before parsing the fields or decapsulating `xc`.
+
+| Version | Authentication tag (`t`) | KEM ciphertext (`xc`) | Encrypted data key (`edk`) | Total |
+|---------|--------------------------|-----------------------|----------------------------|-------|
+| 5       | 48 bytes                 | 1568 bytes            | 32 bytes                   | 1648 bytes |
+| 6       | 32 bytes                 | 1120 bytes            | 32 bytes                   | 1184 bytes |
+
 ## Examples
 
 ```

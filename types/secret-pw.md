@@ -20,7 +20,7 @@ See [PBKW](../operations/PBKW.md) for the algorithm used.
 
 ### Version 1
 
-See [V1/V3 Encryption in the PBKW document](../operations/PBKW.md#v1v3-encryption)
+See [V1/V3/V5 Encryption in the PBKW document](../operations/PBKW.md#v1v3v5-encryption)
 for how these values are derived.
 
 | Starting Byte | Length | Definition                  |
@@ -42,7 +42,7 @@ integer in big-endian byte order.
 
 ### Versions 2 and 4
 
-See [V2/V4 Encryption in the PBKW document](../operations/PBKW.md#v2v4-encryption)
+See [V2/V4/V6 Encryption in the PBKW document](../operations/PBKW.md#v2v4v6-encryption)
 for how these values are derived.
 
 | Starting Byte | Length | Definition                    |
@@ -63,7 +63,7 @@ other parameters are 32-bit.
 
 ### Version 3
 
-See [V1/V3 Encryption in the PBKW document](../operations/PBKW.md#v1v3-encryption)
+See [V1/V3/V5 Encryption in the PBKW document](../operations/PBKW.md#v1v3v5-encryption)
 for how these values are derived.
 
 | Starting Byte | Length | Definition                   |
@@ -78,6 +78,15 @@ Total decoded length: `148 bytes`
 
 The iteration count (`i`) MUST be encoded as a 32-bit unsigned
 integer in big-endian byte order.
+
+### Versions 5 and 6
+
+The plaintext is the raw 32-byte [ML-DSA seed](secret.md#versions-5-and-6) for
+the corresponding version. For version 5, use the [version 5 `local-pw` layout](local-pw.md#versions-1-3-and-5)
+with a total decoded length of 132 bytes. For version 6, use the
+[version 6 `local-pw` layout](local-pw.md#versions-2-4-and-6) with a total
+decoded length of 120 bytes. In each case, the encrypted key field contains
+the encrypted seed and the header is `k5.secret-pw.` or `k6.secret-pw.`.
 
 ## Examples
 

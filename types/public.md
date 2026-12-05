@@ -35,6 +35,13 @@ if Y is odd:
 
 Here, the X coordinate is expressed in big endian byte order.
 
+### Versions 5 and 6
+
+`[data]` is the unpadded base64url encoding of the raw ML-DSA verification key
+as encoded by [FIPS 204](https://csrc.nist.gov/pubs/fips/204/final). Version 5
+uses a 2592-byte ML-DSA-87 key. Version 6 uses a 1312-byte ML-DSA-44 key.
+Reject keys whose decoded length differs from the version's required length.
+
 ## Examples
 
 ```

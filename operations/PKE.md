@@ -194,3 +194,117 @@ if Y is even:
 if Y is odd:
     [0x03] || [X]
 ```
+
+### Version 5
+
+Algorithms: ML-KEM-1024 ([FIPS 203](https://csrc.nist.gov/pubs/fips/203/final)),
+SHA-384, AES-256-CTR, HMAC-SHA-384
+
+The constant `h` in the algorithms below will be set to `k5.seal.`
+(with the trailing period), and the unwrapped key MUST only be used for
+`v5.local.` PASETOs.
+
+AES-256-CTR uses `n` as the initial counter block. Encrypt this block before
+incrementing the counter. Increment the full 128-bit counter as a big-endian
+integer modulo 2^128 for each subsequent block.
+
+#### V5 Encryption
+
+Given a 32-byte `v5.local` data key (`pdk`) and a raw 1568-byte ML-KEM-1024
+encapsulation key (`pk`):
+
+1. Calculate the shared secret `xk` and ciphertext `xc` using
+   `ML-KEM.Encaps(pk)`. Abort if encapsulation fails.
+2. Calculate the encryption key `Ek` and nonce `n` from
+   `SHA384(0x01 || h || xk || xc || pk)`.
+   The leftmost 256 bits (32 bytes) will be `Ek`.
+   The remaining 128 bits (16 bytes) will be `n`.
+3. Calculate the authentication key `Ak` from
+   `SHA384(0x02 || h || xk || xc || pk)`.
+4. Encrypt the plaintext data key (`pdk`) as
+   `aes256ctr_encrypt(msg = pdk, nonce=n, key=Ek)`.
+   This will be the encrypted data key (`edk`).
+5. Calculate the auth tag `t` as
+   `hmac_sha384(msg = h || xc || edk, key=Ak)`.
+6. Return `t`, `xc`, and `edk`.
+
+#### V5 Decryption
+
+Given a `k5.seal` PASERK and an ML-KEM-1024 decapsulation key (`sk`):
+
+1. Verify that the header is `k5.seal.`, that `sk` is an ML-KEM-1024
+   decapsulation key, and that the [seal payload](../types/seal.md#versions-5-and-6)
+   has the required format and length. Parse `t`, `xc`, and `edk` from the payload.
+2. Recover the shared secret `xk` using `ML-KEM.Decaps(sk, xc)`. Abort if
+   decapsulation returns an error. Set `pk` to the raw 1568-byte encapsulation
+   key embedded in the FIPS 203 decapsulation key. Implementations that store
+   the key generation seeds may use the corresponding encapsulation key returned
+   by `ML-KEM.KeyGen_internal` instead.
+3. Calculate the authentication key `Ak` from
+   `SHA384(0x02 || h || xk || xc || pk)`.
+4. Recalculate the auth tag `t2` as
+   `hmac_sha384(msg = h || xc || edk, key=Ak)`.
+5. Compare `t2` with `t`, using a constant-time compare function.
+   If it does not match, abort.
+6. Calculate the encryption key `Ek` and nonce `n` from
+   `SHA384(0x01 || h || xk || xc || pk)`.
+   The leftmost 256 bits (32 bytes) will be `Ek`.
+   The remaining 128 bits (16 bytes) will be `n`.
+7. Decrypt the encrypted data key (`edk`) with `Ek` and `n`, using AES-256-CTR.
+   This will result in the plaintext data key (`pdk`).
+8. Return `pdk`.
+
+### Version 6
+
+Algorithms: [X-Wing](https://www.ietf.org/archive/id/draft-connolly-cfrg-xwing-kem-11.html)
+(ML-KEM-768 + X25519), XChaCha20, BLAKE2b
+
+The constant `h` in the algorithms below will be set to `k6.seal.`
+(with the trailing period), and the unwrapped key MUST only be used for
+`v6.local.` PASETOs.
+
+Note: `BLAKE2b-256` means BLAKE2b with a 256-bit output, while `BLAKE2b-192` is
+BLAKE2b with a 192-bit output.
+
+#### V6 Encryption
+
+Given a 32-byte `v6.local` data key (`pdk`) and a raw 1216-byte X-Wing
+encapsulation key (`pk`):
+
+1. Calculate the shared secret `xk` and ciphertext `xc` using `Encapsulate(pk)`.
+   Abort if encapsulation fails.
+2. Calculate the encryption key `Ek` from
+   `BLAKE2b-256(0x03 || h || xk || xc || pk)`.
+3. Calculate the authentication key `Ak` from
+   `BLAKE2b-256(0x04 || h || xk || xc || pk)`.
+4. Calculate the nonce `n` from
+   `BLAKE2b-192(0xff || xc || pk)`.
+5. Encrypt the plaintext data key (`pdk`) with XChaCha20 starting at block
+   counter zero, as in libsodium's `crypto_stream_xchacha20_xor`:
+   `XChaCha20(msg = pdk, nonce=n, key=Ek)`.
+   This will be the encrypted data key (`edk`).
+6. Calculate the auth tag `t` as
+   `BLAKE2b-256(msg = h || xc || edk, key=Ak)`.
+7. Return `t`, `xc`, and `edk`.
+
+#### V6 Decryption
+
+Given a `k6.seal` PASERK and a 32-byte X-Wing decapsulation key (`sk`):
+
+1. Verify that the header is `k6.seal.`, that `sk` is an X-Wing decapsulation
+   key, and that the [seal payload](../types/seal.md#versions-5-and-6) has the
+   required format and length. Parse `t`, `xc`, and `edk` from the payload.
+2. Recover the shared secret `xk` using `Decapsulate(xc, sk)`. Abort if
+   decapsulation returns an error. Set `pk` to the corresponding raw X-Wing
+   encapsulation key returned by `GenerateKeyPairDerand(sk)`.
+3. Calculate the authentication key `Ak` from
+   `BLAKE2b-256(0x04 || h || xk || xc || pk)`.
+4. Recalculate the auth tag `t2` as `BLAKE2b-256(msg = h || xc || edk, key=Ak)`.
+5. Compare `t2` with `t`, using a constant-time compare function. If it does not
+   match, abort.
+6. Calculate the encryption key `Ek` from `BLAKE2b-256(0x03 || h || xk || xc || pk)`.
+7. Calculate the nonce `n` from `BLAKE2b-192(0xff || xc || pk)`.
+8. Decrypt the encrypted data key (`edk`) with `Ek` and `n`, using XChaCha20
+   starting at block counter zero.
+   This will result in the plaintext data key (`pdk`).
+9. Return `pdk`.
